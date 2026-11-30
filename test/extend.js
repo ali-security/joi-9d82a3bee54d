@@ -584,6 +584,34 @@ describe('extension', () => {
         expect(extend).to.throw('Cannot use __proto__ as a message code');
     });
 
+    it('rejects a language named __proto__', () => {
+
+        const messages = JSON.parse('{"__proto__":{"string.base":"pwned"}}');
+        const extend = () => Joi.extend({ type: 'special', base: Joi.string(), messages });
+
+        try {
+            expect(extend).to.throw('Cannot use __proto__ as a language');
+            expect({}['string.base']).to.not.exist();
+        }
+        finally {
+            delete Object.prototype['string.base'];
+        }
+    });
+
+    it('does not pollute Object with a language named constructor', () => {
+
+        try {
+            const custom = Joi.extend({ type: 'special', base: Joi.string(), messages: { constructor: { 'string.base': 'too small' } } });
+            expect(Object['string.base']).to.not.exist();
+
+            const special = custom.special();
+            expect(special.validate(1, { errors: { language: 'constructor' } }).error).to.be.an.error('too small');
+        }
+        finally {
+            delete Object['string.base'];
+        }
+    });
+
     it('overrides specific error messages with template', () => {
 
         const custom = Joi.extend({
